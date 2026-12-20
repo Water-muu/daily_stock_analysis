@@ -1,0 +1,35 @@
+name: Free Source Smoke
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Dry-run free data sources (A/HK/US + market review)
+        continue-on-error: true
+        run: |
+          python main.py --stocks 600519,AAPL,00700 --dry-run --no-notify --force-run 2>&1 | tee dry-run.log
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-source-smoke-logs
+          path: |
+            dry-run.log
+            reports/*.md
+          if-no-files-found: ignore
